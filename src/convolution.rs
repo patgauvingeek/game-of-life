@@ -1,3 +1,5 @@
+use std::fmt;
+
 #[derive(Debug)]
 pub struct Matrix<T, const R: usize, const C: usize>
 {
@@ -46,6 +48,28 @@ impl<T: Clone + Default, const R: usize, const C: usize> Matrix<T, R, C> {
         target.set(row_index, col_index, function(&sub_matrix))
       }
     }
+  }
+}
+
+impl<T: Clone + Default, const R: usize, const C: usize> fmt::Display for Matrix<T, R, C> 
+  where
+    T: fmt::Display
+{
+  fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result
+  {
+    for (i, row) in self.data.iter().enumerate()
+    {
+      for cell in row
+      {
+        // Print the cell followed by a space
+        write!(f, "{} ", cell)?;
+      }
+      if i < R - 1
+      {
+        writeln!(f)?;
+      }      
+    }
+    Ok(())
   }
 }
 
