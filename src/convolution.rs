@@ -1,37 +1,33 @@
 #[derive(Debug)]
-pub struct Matrix<T>
+pub struct Matrix<T, const R: usize, const C: usize>
 {
-  data: Vec<T>,
-  rows: usize,
-  cols: usize,
+  data: [[T; C]; R]
 }
 
-impl<T: Clone + Default> Matrix<T> {
+impl<T: Clone + Default, const R: usize, const C: usize> Matrix<T, R, C> {
   // Create a new matrix with given dimensions
-  pub fn new(rows: usize, cols: usize) -> Self
+  pub fn new() -> Self
   {
     Self {
-      data: vec![T::default(); rows * cols],
-      rows,
-      cols,
+      data: std::array::from_fn(|_| { std::array::from_fn(|_| T::default()) })
     }
   }
 
   // Set a value at specific row and column
   pub fn set(&mut self, r: usize, c: usize, value: T)
   {
-    if r < self.rows && c < self.cols
+    if r < R && c < C
     {
-      self.data[r * self.cols + c] = value;
+      self.data[r][c] = value;
     }
   }
 
   // Get a value
   pub fn get(&self, r: usize, c: usize) -> Option<&T>
   {
-    if r < self.rows && c < self.cols
+    if r < R && c < C
     {
-      Some(&self.data[r * self.cols + c])
+      Some(&self.data[r][c])
     }
     else
     {
@@ -39,32 +35,32 @@ impl<T: Clone + Default> Matrix<T> {
     }
   }
 
-  pub fn convolution<F>(&mut self, function: F)
-    where F: Fn(&SubMatrix<T>) -> T
+  pub fn convolve_into<F>(&mut self, target: &mut Matrix<T, R, C>, function: F)
+    where F: Fn(&SubMatrix<T, R, C>) -> T
   {
-    for row_index in 0..self.rows
+    for row_index in 0..R
     {
-      for col_index in 0..self.cols
+      for col_index in 0..C
       {
-        let sub_matrix = SubMatrix::<T>::new(&self, row_index, col_index);
-        self.set(row_index, col_index, function(&sub_matrix))
+        let sub_matrix = SubMatrix::<T, R, C>::new(&self, row_index, col_index);
+        target.set(row_index, col_index, function(&sub_matrix))
       }
     }
   }
 }
 
 #[derive(Debug)]
-pub struct SubMatrix<'m, T>
+pub struct SubMatrix<'m, T, const R: usize, const C: usize>
 {
-  matrix: &'m Matrix<T>,
+  matrix: &'m Matrix<T, R, C>,
   center_row: usize,
   center_col: usize,
 }
 
 // 1. Immutable Indexing: SubMatrix[(r, c)]
-impl<'m, T: Clone + Default> SubMatrix<'m, T>
+impl<'m, T: Clone + Default, const R: usize, const C: usize> SubMatrix<'m, T, R, C>
 {
-  pub fn new(matrix: &'m Matrix<T>, center_row: usize, center_col: usize) -> Self
+  pub fn new(matrix: &'m Matrix<T, R, C>, center_row: usize, center_col: usize) -> Self
   {
     Self {
       matrix: matrix,
@@ -77,7 +73,7 @@ impl<'m, T: Clone + Default> SubMatrix<'m, T>
   {
     let row_index = self.center_row.checked_add_signed(row_offset)?;
     let col_index = self.center_col.checked_add_signed(col_offset)?;
-    if row_index < self.matrix.rows && col_index < self.matrix.cols
+    if row_index < R && col_index < C
     {
       self.matrix.get(row_index, col_index)
     }
@@ -98,7 +94,20 @@ mod test
   #[test]
   fn test_matrix_int()
   {
-    let mut my_matrix = Matrix::<i32>::new(3, 3);
+    let mut my_matrix = Matrix::<i32, 3, 3>::new();
+
+    assert_eq!(Some(&0), my_matrix.get(0, 0));
+    assert_eq!(Some(&0), my_matrix.get(0, 1));
+    assert_eq!(Some(&0), my_matrix.get(0, 2));
+    assert_eq!(Some(&0), my_matrix.get(1, 0));
+    assert_eq!(Some(&0), my_matrix.get(1, 1));
+    assert_eq!(Some(&0), my_matrix.get(1, 2));
+    assert_eq!(Some(&0), my_matrix.get(2, 0));
+    assert_eq!(Some(&0), my_matrix.get(2, 1));
+    assert_eq!(Some(&0), my_matrix.get(2, 2));
+    assert_eq!(None, my_matrix.get(3, 0));
+    assert_eq!(None, my_matrix.get(0, 3));
+
     // 1, 2, 3
     // 4, 5, 6
     // 7, 8, 9
@@ -123,7 +132,8 @@ mod test
     assert_eq!(Some(&8), my_matrix.get(2, 1));
     assert_eq!(Some(&9), my_matrix.get(2, 2));
 
-    my_matrix.convolution(|s|
+    let mut my_target_matrix = Matrix::<i32, 3, 3>::new();
+    my_matrix.convolve_into(&mut my_target_matrix, |s|
     {
       match (s.get(-1, -1), s.get(1, 1))
       {
@@ -145,18 +155,18 @@ mod test
         }
       }
     });
-    println!("{:#?}", my_matrix);
-    assert_eq!(Some(&5), my_matrix.get(0, 0));
-    assert_eq!(Some(&6), my_matrix.get(0, 1));
-    assert_eq!(Some(&0), my_matrix.get(0, 2));
-    assert_eq!(Some(&8), my_matrix.get(1, 0));
-    assert_eq!(Some(&14), my_matrix.get(1, 1));
-    assert_eq!(Some(&6), my_matrix.get(1, 2));
-    assert_eq!(Some(&0), my_matrix.get(2, 0));
-    assert_eq!(Some(&8), my_matrix.get(2, 1));
-    assert_eq!(Some(&14), my_matrix.get(2, 2));
-    assert_eq!(None, my_matrix.get(3, 0));
-    assert_eq!(None, my_matrix.get(0, 3));
+    println!("{:#?}", my_target_matrix);
+    assert_eq!(Some(&5), my_target_matrix.get(0, 0));
+    assert_eq!(Some(&6), my_target_matrix.get(0, 1));
+    assert_eq!(Some(&0), my_target_matrix.get(0, 2));
+    assert_eq!(Some(&8), my_target_matrix.get(1, 0));
+    assert_eq!(Some(&10), my_target_matrix.get(1, 1));
+    assert_eq!(Some(&2), my_target_matrix.get(1, 2));
+    assert_eq!(Some(&0), my_target_matrix.get(2, 0));
+    assert_eq!(Some(&4), my_target_matrix.get(2, 1));
+    assert_eq!(Some(&5), my_target_matrix.get(2, 2));
+    assert_eq!(None, my_target_matrix.get(3, 0));
+    assert_eq!(None, my_target_matrix.get(0, 3));
   }
 
   #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -168,7 +178,18 @@ mod test
   #[test]
   fn test_matrix_struct()
   {
-    let mut my_matrix = Matrix::<TestStruct>::new(3, 3);
+    let mut my_matrix = Matrix::<TestStruct, 3, 3>::new();
+
+    assert_eq!(Some(&TestStruct { v: 0 }), my_matrix.get(0, 0));
+    assert_eq!(Some(&TestStruct { v: 0 }), my_matrix.get(0, 1));
+    assert_eq!(Some(&TestStruct { v: 0 }), my_matrix.get(0, 2));
+    assert_eq!(Some(&TestStruct { v: 0 }), my_matrix.get(1, 0));
+    assert_eq!(Some(&TestStruct { v: 0 }), my_matrix.get(1, 1));
+    assert_eq!(Some(&TestStruct { v: 0 }), my_matrix.get(1, 2));
+    assert_eq!(Some(&TestStruct { v: 0 }), my_matrix.get(2, 0));
+    assert_eq!(Some(&TestStruct { v: 0 }), my_matrix.get(2, 1));
+    assert_eq!(Some(&TestStruct { v: 0 }), my_matrix.get(2, 2));
+
     // 1, 2, 3
     // 4, 5, 6
     // 7, 8, 9
@@ -193,7 +214,8 @@ mod test
     assert_eq!(Some(&TestStruct { v: 8 }), my_matrix.get(2, 1));
     assert_eq!(Some(&TestStruct { v: 9 }), my_matrix.get(2, 2));
 
-    my_matrix.convolution(|s|
+    let mut my_target_matrix = Matrix::<TestStruct, 3, 3>::new();
+    my_matrix.convolve_into(&mut my_target_matrix, |s|
     {
       match (s.get(-1, -1), s.get(1, 1))
       {
@@ -215,18 +237,18 @@ mod test
         }
       }
     });
-    println!("{:#?}", my_matrix);
-    assert_eq!(Some(&TestStruct { v: 5 }), my_matrix.get(0, 0));
-    assert_eq!(Some(&TestStruct { v: 6 }), my_matrix.get(0, 1));
-    assert_eq!(Some(&TestStruct { v: 0 }), my_matrix.get(0, 2));
-    assert_eq!(Some(&TestStruct { v: 8 }), my_matrix.get(1, 0));
-    assert_eq!(Some(&TestStruct { v: 14 }), my_matrix.get(1, 1));
-    assert_eq!(Some(&TestStruct { v: 6 }), my_matrix.get(1, 2));
-    assert_eq!(Some(&TestStruct { v: 0 }), my_matrix.get(2, 0));
-    assert_eq!(Some(&TestStruct { v: 8 }), my_matrix.get(2, 1));
-    assert_eq!(Some(&TestStruct { v: 14 }), my_matrix.get(2, 2));
-    assert_eq!(None, my_matrix.get(3, 0));
-    assert_eq!(None, my_matrix.get(0, 3));
+    println!("{:#?}", my_target_matrix);
+    assert_eq!(Some(&TestStruct { v: 5 }), my_target_matrix.get(0, 0));
+    assert_eq!(Some(&TestStruct { v: 6 }), my_target_matrix.get(0, 1));
+    assert_eq!(Some(&TestStruct { v: 0 }), my_target_matrix.get(0, 2));
+    assert_eq!(Some(&TestStruct { v: 8 }), my_target_matrix.get(1, 0));
+    assert_eq!(Some(&TestStruct { v: 10 }), my_target_matrix.get(1, 1));
+    assert_eq!(Some(&TestStruct { v: 2 }), my_target_matrix.get(1, 2));
+    assert_eq!(Some(&TestStruct { v: 0 }), my_target_matrix.get(2, 0));
+    assert_eq!(Some(&TestStruct { v: 4 }), my_target_matrix.get(2, 1));
+    assert_eq!(Some(&TestStruct { v: 5 }), my_target_matrix.get(2, 2));
+    assert_eq!(None, my_target_matrix.get(3, 0));
+    assert_eq!(None, my_target_matrix.get(0, 3));
   }
 
 }
