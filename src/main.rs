@@ -76,13 +76,13 @@ fn main()
       };
       let current_state = &s.get(0, 0);
       let population_count = convert(&s.get(-1, -1)) +
-                            convert(&s.get(-1, 0)) +
-                            convert(&s.get(-1, 1)) +
-                            convert(&s.get(0, -1)) +
-                            convert(&s.get(0, 1)) +
-                            convert(&s.get(1, -1)) +
-                            convert(&s.get(1, 0)) +
-                            convert(&s.get(1, 1));
+                             convert(&s.get(-1, 0)) +
+                             convert(&s.get(-1, 1)) +
+                             convert(&s.get(0, -1)) +
+                             convert(&s.get(0, 1)) +
+                             convert(&s.get(1, -1)) +
+                             convert(&s.get(1, 0)) +
+                             convert(&s.get(1, 1));
       if population_count < 2
       {
         // under population
@@ -112,6 +112,7 @@ fn main()
       }
     });
 
+    dead = current == next;
     std::mem::swap(&mut current, &mut next);
     // render
     println!("{}", i);

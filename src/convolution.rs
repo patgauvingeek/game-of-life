@@ -1,6 +1,7 @@
 use std::fmt;
 
 #[derive(Debug)]
+#[derive(PartialEq)]
 pub struct Matrix<T, const R: usize, const C: usize>
 {
   data: [[T; C]; R]
