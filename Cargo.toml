@@ -4,4 +4,11 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+anyhow = "1.0.101"
+cgmath = "0.18.0"
+log = "0.4.29"
+pretty_env_logger = "0.5.0"
 rand = "0.9.2"
+thiserror = "2.0.18"
+vulkanalia = "0.34.0"
+winit = "0.30.12"

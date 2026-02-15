@@ -7,15 +7,17 @@ pub struct Matrix<T, const R: usize, const C: usize>
   data: [[T; C]; R]
 }
 
-impl<T: Clone + Default, const R: usize, const C: usize> Matrix<T, R, C> {
-  // Create a new matrix with given dimensions
-  pub fn new() -> Self
+impl<T: Clone + Default, const R: usize, const C: usize> Default for Matrix<T, R, C>
+{
+  fn default() -> Self
   {
     Self {
       data: std::array::from_fn(|_| { std::array::from_fn(|_| T::default()) })
     }
   }
+}
 
+impl<T: Clone + Default, const R: usize, const C: usize> Matrix<T, R, C> {
   // Set a value at specific row and column
   pub fn set(&mut self, r: usize, c: usize, value: T)
   {
@@ -119,7 +121,7 @@ mod test
   #[test]
   fn test_matrix_int()
   {
-    let mut my_matrix = Matrix::<i32, 3, 3>::new();
+    let mut my_matrix = Matrix::<i32, 3, 3>::default();
 
     assert_eq!(Some(&0), my_matrix.get(0, 0));
     assert_eq!(Some(&0), my_matrix.get(0, 1));
@@ -157,7 +159,7 @@ mod test
     assert_eq!(Some(&8), my_matrix.get(2, 1));
     assert_eq!(Some(&9), my_matrix.get(2, 2));
 
-    let mut my_target_matrix = Matrix::<i32, 3, 3>::new();
+    let mut my_target_matrix = Matrix::<i32, 3, 3>::default();
     my_matrix.convolve_into(&mut my_target_matrix, |s|
     {
       match (s.get(-1, -1), s.get(1, 1))
@@ -203,7 +205,7 @@ mod test
   #[test]
   fn test_matrix_struct()
   {
-    let mut my_matrix = Matrix::<TestStruct, 3, 3>::new();
+    let mut my_matrix = Matrix::<TestStruct, 3, 3>::default();
 
     assert_eq!(Some(&TestStruct { v: 0 }), my_matrix.get(0, 0));
     assert_eq!(Some(&TestStruct { v: 0 }), my_matrix.get(0, 1));
@@ -239,7 +241,7 @@ mod test
     assert_eq!(Some(&TestStruct { v: 8 }), my_matrix.get(2, 1));
     assert_eq!(Some(&TestStruct { v: 9 }), my_matrix.get(2, 2));
 
-    let mut my_target_matrix = Matrix::<TestStruct, 3, 3>::new();
+    let mut my_target_matrix = Matrix::<TestStruct, 3, 3>::default();
     my_matrix.convolve_into(&mut my_target_matrix, |s|
     {
       match (s.get(-1, -1), s.get(1, 1))
